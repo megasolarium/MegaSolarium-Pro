@@ -404,11 +404,57 @@ async function deductMinutesNow(){
 }
 
 
+
 async function loadHistory(){
- const {data,error}=await db.from("usage").select("client_id,device_number,minutes_deduct,used_at").order("used_at",{ascending:false}).limit(50);
- if(error){el("history").innerText=error.message;return}
- el("history").innerHTML=(data||[]).map(x=>`<div class="result">Pajisja ${safe(x.device_number)} · ${x.minutes_deduct} minuta<br><span class="small">${safe(x.used_at)}</span></div>`).join("")||"Nuk ka përdorime.";
+ const historyEl=el("history");
+ historyEl.innerText="Duke ngarkuar historikun...";
+
+ const {data,error}=await db
+  .from("usage_sessions")
+  .select("id,client_id,device_number,minutes_deducted,staff_id,used_at")
+  .order("used_at",{ascending:false})
+  .limit(100);
+
+ if(error){
+  historyEl.innerText="Gabim: "+error.message;
+  return;
+ }
+
+ if(!data||data.length===0){
+  historyEl.innerText="Nuk ka përdorime.";
+  return;
+ }
+
+ const clientIds=[...new Set(data.map(x=>x.client_id).filter(Boolean))];
+
+ const {data:clients,error:clientError}=await db
+  .from("clients")
+  .select("id,full_name")
+  .in("id",clientIds);
+
+ if(clientError){
+  historyEl.innerText="Gabim gjatë leximit të klientëve: "+clientError.message;
+  return;
+ }
+
+ const clientMap={};
+ (clients||[]).forEach(c=>clientMap[c.id]=c.full_name);
+
+ historyEl.innerHTML=data.map(x=>{
+  const date=x.used_at
+   ?new Date(x.used_at).toLocaleString("sq-XK")
+   :"";
+
+  return `<div class="result">
+   <b>Klienti:</b> ${safe(clientMap[x.client_id]||"Pa emër")}<br>
+   <b>Pajisja:</b> ${safe(x.device_number)}<br>
+   <b>Minutat:</b> ${safe(x.minutes_deducted)}<br>
+   <b>Stafi:</b> ${safe(x.staff_id||"Nuk është caktuar")}<br>
+   <span class="small">${safe(date)}</span>
+  </div>`;
+ }).join("");
 }
+
 
 db.auth.getSession().then(({data})=>{if(data.session)showApp()});
 </script>
