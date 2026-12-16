@@ -1,13 +1,13 @@
+
 export default {
   async fetch(request, env) {
-    const response = await env.ASSETS.fetch(
-      "https://assets.local/index.html"
-    );
+    const url = new URL(request.url);
 
-    return new Response(
-      "STATUS: " + response.status +
-      "\nTYPE: " + response.headers.get("content-type"),
-      { headers: { "Content-Type": "text/plain" } }
-    );
+    if (url.pathname === "/") {
+      url.pathname = "/index.html";
+    }
+
+    const assetRequest = new Request(url, request);
+    return env.ASSETS.fetch(assetRequest);
   }
 };
