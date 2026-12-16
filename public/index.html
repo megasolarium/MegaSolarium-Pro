@@ -284,43 +284,125 @@ async function findDeductClient(){
  }catch(e){el("deductClient").innerText=e.message}
 }
 
+
 async function deductMinutesNow(){
- if(!selectedDeductClient){alert("Kërko klientin së pari.");return}
+ if(!selectedDeductClient){
+  alert("Kërko klientin së pari.");
+  return;
+ }
+
  const mins=Number(el("deductMinutes").value);
  const device=el("deductDevice").value;
- if(!Number.isInteger(mins)||mins<=0||!device){alert("Shëno minutat dhe zgjedh pajisjen.");return}
- const {data:purchases,error}=await db.from("purchases").select("id,minutes_remaining,purchased_at").eq("client_id",selectedDeductClient.id).gt("minutes_remaining",0).order("purchased_at",{ascending:true});
- if(error){el("deductMessage").innerText=error.message;return}
- const total=(purchases||[]).reduce((s,p)=>s+Number(p.minutes_remaining||0),0);
- if(total<mins){el("deductMessage").innerText="Nuk ka minuta të mjaftueshme. Gjithsej: "+total;return}
+
+ if(!Number.isInteger(mins)||mins<=0||!device){
+  alert("Shëno minutat dhe zgjedh pajisjen.");
+  return;
+ }
+
+ const {data:purchases,error}=await db
+  .from("purchases")
+  .select("id,minutes_remaining,purchased_at")
+  .eq("client_id",selectedDeductClient.id)
+  .gt("minutes_remaining",0)
+  .order("purchased_at",{ascending:true});
+
+ if(error){
+  el("deductMessage").innerText=error.message;
+  return;
+ }
+
+ const total=(purchases||[]).reduce(
+  (s,p)=>s+Number(p.minutes_remaining||0),0
+ );
+
+ if(total<mins){
+  el("deductMessage").innerText=
+   "Nuk ka minuta të mjaftueshme. Gjithsej: "+total;
+  return;
+ }
+
+ const {data:session,error:sessionError}=await db
+  .from("usage_sessions")
+  .insert({
+   client_id:selectedDeductClient.id,
+   device_number:device,
+   minutes_deducted:mins,
+   used_at:new Date().toISOString()
+  })
+  .select("id")
+  .single();
+
+ if(sessionError){
+  el("deductMessage").innerText=
+   "Gabim në krijimin e sesionit: "+sessionError.message;
+  return;
+ }
+
  let left=mins;
  const changed=[];
+ const usageRows=[];
+
  for(const p of purchases){
   if(left<=0)break;
+
   const available=Number(p.minutes_remaining);
   const take=Math.min(available,left);
-  const {error:updateError}=await db.from("purchases").update({minutes_remaining:available-take}).eq("id",p.id);
+
+  const {error:updateError}=await db
+   .from("purchases")
+   .update({minutes_remaining:available-take})
+   .eq("id",p.id);
+
   if(updateError){
-   for(const old of changed)await db.from("purchases").update({minutes_remaining:old.before}).eq("id",old.id);
-   el("deductMessage").innerText="Gabim gjatë zbritjes: "+updateError.message;return;
+   for(const old of changed){
+    await db.from("purchases")
+     .update({minutes_remaining:old.before})
+     .eq("id",old.id);
+   }
+
+   await db.from("usage_sessions").delete().eq("id",session.id);
+
+   el("deductMessage").innerText=
+    "Gabim gjatë zbritjes: "+updateError.message;
+   return;
   }
+
   changed.push({id:p.id,before:available});
+
+  usageRows.push({
+   session_id:session.id,
+   purchase_id:p.id,
+   minutes_used:take
+  });
+
   left-=take;
  }
- const {error:usageError}=await db.from("purchase_usage").insert({
-  client_id:selectedDeductClient.id,
-  device_number:device,
-  minutes_deduct:mins,
-  used_at:new Date().toISOString()
- });
+
+ const {error:usageError}=await db
+  .from("purchase_usage")
+  .insert(usageRows);
+
  if(usageError){
-  for(const old of changed)await db.from("purchases").update({minutes_remaining:old.before}).eq("id",old.id);
-  el("deductMessage").innerText="Gabim në historik: "+usageError.message;return;
+  for(const old of changed){
+   await db.from("purchases")
+    .update({minutes_remaining:old.before})
+    .eq("id",old.id);
+  }
+
+  await db.from("usage_sessions").delete().eq("id",session.id);
+
+  el("deductMessage").innerText=
+   "Gabim në historik: "+usageError.message;
+  return;
  }
- el("deductMessage").innerText="U zbritën "+mins+" minuta me sukses.";
+
+ el("deductMessage").innerText=
+  "U zbritën "+mins+" minuta me sukses.";
+
  el("deductMinutes").value="";
  findDeductClient();
 }
+
 
 async function loadHistory(){
  const {data,error}=await db.from("usage").select("client_id,device_number,minutes_deduct,used_at").order("used_at",{ascending:false}).limit(50);
