@@ -1,11 +1,17 @@
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    url.pathname = "/index.html";
 
-    if (url.pathname === "/") {
-      url.pathname = "/index.html";
-    }
+    const response = await env.ASSETS.fetch(new Request(url, request));
+    const headers = new Headers(response.headers);
 
-    return env.ASSETS.fetch(new Request(url, request));
+    headers.set("Content-Type", "text/html; charset=utf-8");
+    headers.delete("Content-Disposition");
+
+    return new Response(response.body, {
+      status: response.status,
+      headers
+    });
   }
 };
