@@ -34,6 +34,23 @@ button{background:#ff6b19;color:white;border:0;font-weight:bold}
 <button onclick="login()">KYÇU</button>
 <p id="message" class="small"></p>
 </div>
+<div id="reportsSection" class="section">
+<div class="card">
+<h2>Raportet</h2>
+<div id="reportsContent">
+<h3>Raporti sipas datës</h3>
+<label>Prej datës</label>
+<input type="date" id="reportFrom">
+
+<label>Deri më datën</label>
+<input type="date" id="reportTo">
+
+<button onclick="loadReports()">SHFAQ RAPORTIN</button>
+
+<div id="reportResults"></div>
+</div>
+</div>
+</div>
 
 <div id="app">
 <div class="card">
@@ -472,6 +489,74 @@ async function loadHistory(){
 }
 
 
+async function loadReports(){
+
+ const from=el("reportFrom").value;
+ const to=el("reportTo").value;
+
+ if(!from||!to){
+  alert("Zgjedh datën prej dhe deri.");
+  return;
+ }
+
+ if(from>to){
+  alert("Data fillestare nuk mund të jetë pas datës përfundimtare.");
+  return;
+ }
+
+ const start=new Date(from+"T00:00:00");
+ const end=new Date(to+"T00:00:00");
+ end.setDate(end.getDate()+1);
+
+ const startISO=start.toISOString();
+ const endISO=end.toISOString();
+
+ el("reportResults").innerText="Duke përgatitur raportin...";
+
+ const [sales,usage]=await Promise.all([
+  db.from("purchases")
+   .select("amount_paid,minutes_purchased,purchased_at")
+   .gte("purchased_at",startISO)
+   .lt("purchased_at",endISO),
+
+  db.from("usage_sessions")
+   .select("minutes_deducted,used_at")
+   .gte("used_at",startISO)
+   .lt("used_at",endISO)
+ ]);
+
+ if(sales.error){
+  el("reportResults").innerText="Gabim në shitje: "+sales.error.message;
+  return;
+ }
+
+ if(usage.error){
+  el("reportResults").innerText="Gabim në përdorim: "+usage.error.message;
+  return;
+ }
+
+ const totalSales=(sales.data||[]).reduce(
+  (sum,x)=>sum+Number(x.amount_paid||0),0
+ );
+
+ const totalSold=(sales.data||[]).reduce(
+  (sum,x)=>sum+Number(x.minutes_purchased||0),0
+ );
+
+ const totalUsed=(usage.data||[]).reduce(
+  (sum,x)=>sum+Number(x.minutes_deducted||0),0
+ );
+
+ el("reportResults").innerHTML=`
+  <div class="result">
+   <h3>Raporti për periudhën</h3>
+   <p>Shitje gjithsej: <b>${(sales.data||[]).length}</b></p>
+   <p>Të hyra: <span class="stat">${totalSales.toFixed(2)} €</span></p>
+   <p>Minuta të shitura: <b>${totalSold}</b></p>
+   <p>Minuta të shfrytëzuara: <b>${totalUsed}</b></p>
+  </div>
+ `;
+}
 db.auth.getSession().then(({data})=>{if(data.session)showApp()});
 </script>
 </body>
