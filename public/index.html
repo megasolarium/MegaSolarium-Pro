@@ -341,6 +341,7 @@ async function deductMinutesNow(){
    client_id:selectedDeductClient.id,
    device_number:device,
    minutes_deducted:mins,
+  staff_name:localStorage.getItem("megaStaffName"),
    used_at:new Date().toISOString()
   })
   .select("id")
