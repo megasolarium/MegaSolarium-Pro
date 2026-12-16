@@ -1,17 +1,12 @@
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    url.pathname = "/index.html";
-
-    const r = await env.ASSETS.fetch(new Request(url));
-
-    const t = await r.clone().text();
+    const response = await env.ASSETS.fetch(
+      "https://assets.local/index.html"
+    );
 
     return new Response(
-      "STATUS: " + r.status +
-      "\nTYPE: " + r.headers.get("content-type") +
-      "\nLENGTH: " + t.length +
-      "\nCONTENT: " + t.slice(0, 200),
+      "STATUS: " + response.status +
+      "\nTYPE: " + response.headers.get("content-type"),
       { headers: { "Content-Type": "text/plain" } }
     );
   }
