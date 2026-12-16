@@ -426,7 +426,7 @@ async function loadHistory(){
 
  const {data,error}=await db
   .from("usage_sessions")
-  .select("id,client_id,device_number,minutes_deducted,staff_id,used_at")
+ .select("id,client_id,device_number,minutes_deducted,staff_id,staff_name,used_at")
   .order("used_at",{ascending:false})
   .limit(100);
 
