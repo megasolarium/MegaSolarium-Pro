@@ -308,11 +308,10 @@ async function deductMinutesNow(){
   left-=take;
  }
  const {error:usageError}=await db.from("purchase_usage").insert({
-  client_id:selectedDeductClient.id,
-  device_number:device,
-  minutes_deduct:mins,
-  used_at:new Date().toISOString()
- });
+  session_id:sessionId,
+  purchase_id:purchaseId,
+  minutes_used:mins
+});
  if(usageError){
   for(const old of changed)await db.from("purchases").update({minutes_remaining:old.before}).eq("id",old.id);
   el("deductMessage").innerText="Gabim në historik: "+usageError.message;return;
