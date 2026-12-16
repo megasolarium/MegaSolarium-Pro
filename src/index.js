@@ -1,12 +1,6 @@
 export default {
   async fetch(request, env) {
-    return new Response(
-      "MEGA SOLARIUM PRO - TEST",
-      {
-        headers: {
-          "Content-Type": "text/plain"
-        }
-      }
-    );
+    const url = new URL(request.url);
+    return env.ASSETS.fetch(new Request(url, request));
   }
 };
