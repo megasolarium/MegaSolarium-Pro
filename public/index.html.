@@ -5,7 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MEGA SOLARIUM PRO</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101010;color:white;font-family:Arial;padding:16px}
@@ -144,6 +144,7 @@ button{background:#ff6b19;color:white;border:0;font-weight:bold}
 <script>
 const SUPABASE_URL="https://tyyqwjksrazwpqptwesf.supabase.co";
 const SUPABASE_KEY="sb_publishable_RZyDy_htOYA0RI8gF_iG9w_beaRYFvF";
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let selectedSaleClient=null;
