@@ -345,6 +345,92 @@ async function loadHistory(){
  el("history").innerHTML=(data||[]).map(x=>`<div class="result">Pajisja ${safe(x.device_number)} · ${x.minutes_deduct} minuta<br><span class="small">${safe(x.used_at)}</span></div>`).join("")||"Nuk ka përdorime.";
 }
 
+function reportDateRange(date, monthly=false){
+ const start = monthly
+   ? new Date(date+"-01T00:00:00")
+   : new Date(date+"T00:00:00");
+
+ const end = monthly
+   ? new Date(start.getFullYear(),start.getMonth()+1,1)
+   : new Date(start.getFullYear(),start.getMonth(),start.getDate()+1);
+
+ return {
+  start:start.toISOString(),
+  end:end.toISOString()
+ };
+}
+
+async function loadDailyReport(){
+ const date=el("dailyReportDate").value;
+ if(!date){alert("Zgjedh datën.");return}
+
+ const r=reportDateRange(date);
+
+ const [sales,usage]=await Promise.all([
+  db.from("purchases")
+   .select("amount_paid,minutes_purchased")
+   .gte("purchased",r.start).lt("purchased",r.end),
+  db.from("usage")
+   .select("minutes_deduct,device_number")
+   .gte("used_at",r.start).lt("used_at",r.end)
+ ]);
+
+ if(sales.error || usage.error){
+  el("dailyReport").innerText=sales.error?.message||usage.error?.message;
+  return;
+ }
+
+ const paid=(sales.data||[]).reduce((s,x)=>s+Number(x.amount_paid||0),0);
+ const sold=(sales.data||[]).reduce((s,x)=>s+Number(x.minutes_purchased||0),0);
+ const used=(usage.data||[]).reduce((s,x)=>s+Number(x.minutes_deduct||0),0);
+
+ el("dailyReport").innerHTML=`
+  <div class="result">
+   <h3>Raporti ditor: ${safe(date)}</h3>
+   <b>Qarkullimi: ${paid.toFixed(2)} €</b><br>
+   Shitje: ${(sales.data||[]).length}<br>
+   Minuta të shitura: ${sold}<br>
+   Minuta të përdorura: ${used}<br>
+   Përdorime: ${(usage.data||[]).length}
+  </div>`;
+}
+
+async function loadMonthlyReport(){
+ const date=el("monthlyReportDate").value;
+ if(!date){alert("Zgjedh muajin.");return}
+
+ const r=reportDateRange(date,true);
+
+ const [sales,usage]=await Promise.all([
+  db.from("purchases")
+   .select("amount_paid,minutes_purchased")
+   .gte("purchased",r.start).lt("purchased",r.end),
+  db.from("usage")
+   .select("minutes_deduct,device_number")
+   .gte("used_at",r.start).lt("used_at",r.end)
+ ]);
+
+ if(sales.error || usage.error){
+  el("monthlyReport").innerText=sales.error?.message||usage.error?.message;
+  return;
+ }
+
+ const paid=(sales.data||[]).reduce((s,x)=>s+Number(x.amount_paid||0),0);
+ const sold=(sales.data||[]).reduce((s,x)=>s+Number(x.minutes_purchased||0),0);
+ const used=(usage.data||[]).reduce((s,x)=>s+Number(x.minutes_deduct||0),0);
+
+ el("monthlyReport").innerHTML=`
+  <div class="result">
+   <h3>Raporti mujor: ${safe(date)}</h3>
+   <b>Qarkullimi: ${paid.toFixed(2)} €</b><br>
+   Shitje: ${(sales.data||[]).length}<br>
+   Minuta të shitura: ${sold}<br>
+   Minuta të përdorura: ${used}<br>
+   Përdorime: ${(usage.data||[]).length}
+  </div>`;
+}
+
+
 db.auth.getSession().then(({data})=>{if(data.session)showApp()});
 </script>
 </body>
