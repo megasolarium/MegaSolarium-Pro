@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<!-- MEGA-ASSET-CHECK-1216 -->
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MEGA SOLARIUM PRO</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101010;color:white;font-family:Arial;padding:16px}
+header{color:#ff6b19;font-size:24px;font-weight:bold;margin:12px 0 20px}
+.card{background:#202020;padding:16px;border-radius:12px;margin:12px 0}
+h2{font-size:18px;color:#ff8a45}
+input,select,button{width:100%;padding:13px;margin:6px 0;border-radius:7px;font-size:16px}
+input,select{background:#303030;color:white;border:1px solid #555}
+button{background:#ff6b19;color:white;border:0;font-weight:bold}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.nav button{background:#333;font-size:14px}
+.section{display:none}
+.small{color:#aaa;font-size:13px}
+.result{background:#303030;padding:12px;border-radius:8px;margin-top:8px}
+.stat{font-size:25px;color:#ff8a45;font-weight:bold}
+#app{display:none}
+</style>
+</head>
+<body>
+<header>☀ MEGA SOLARIUM PRO</header>
+
+<div id="login" class="card">
+<h2>Hyr në sistem</h2>
+<input id="email" type="email" placeholder="Email">
+<input id="password" type="password" placeholder="Fjalëkalimi">
+<button onclick="login()">KYÇU</button>
+<p id="message" class="small"></p>
+</div>
+
+<div id="app">
+<div class="card">
+<h2>Paneli kryesor</h2>
+<p>Mirë se erdhe në Mega Solarium Pro.</p>
+<div class="nav">
+<button onclick="show('home')">Kryesore</button>
+<button onclick="show('clientsSection')">Klientët</button>
+<button onclick="show('packagesSection')">Paketat</button>
+<button onclick="show('saleSection')">Shitje minutash</button>
+<button onclick="show('deductSection')">Zbritje minutash</button>
+<button onclick="show('devicesSection')">Pajisjet</button>
+<button onclick="show('historySection')">Historiku</button>
+</div>
+</div>
+
+<div id="home" class="section">
+<div class="card">
+<h2>MEGA SOLARIUM PRO</h2>
+<p>Menaxhimi i klientëve, kartelave RFID dhe minutave.</p>
+<button onclick="loadClients()">RIFRESKO KLIENTËT</button>
+</div>
+</div>
+
+<div id="clientsSection" class="section">
+<div class="card">
+<h2>Regjistro klient</h2>
+<input id="name" placeholder="Emri dhe mbiemri">
+<input id="phone" placeholder="Telefoni">
+<input id="rfid" placeholder="Kodi RFID">
+<button onclick="addClient()">REGJISTRO KLIENTIN</button>
+<p id="clientMessage" class="small"></p>
+</div>
+<div class="card">
+<h2>Lista e klientëve</h2>
+<div id="clients">Duke ngarkuar...</div>
+</div>
+</div>
+
+<div id="packagesSection" class="section">
+<div class="card">
+<h2>Regjistro paketë</h2>
+<input id="packageName" placeholder="Emri i paketës">
+<input id="packageMinutes" type="number" placeholder="Minutat">
+<input id="packagePrice" type="number" step="0.01" placeholder="Çmimi në euro">
+<button onclick="addPackage()">RUAJ PAKETËN</button>
+<p id="packageMessage" class="small"></p>
+</div>
+<div class="card">
+<h2>Paketat ekzistuese</h2>
+<div id="packages"></div>
+</div>
+</div>
+
+<div id="saleSection" class="section">
+<div class="card">
+<h2>Shitje e paketës</h2>
+<input id="saleRFID" placeholder="Lexo kartelën RFID">
+<button onclick="findSaleClient()">KËRKO KLIENTIN</button>
+<p id="saleClient" class="result"></p>
+<select id="salePackage"><option value="">Zgjedh paketën</option></select>
+<input id="saleAmount" type="number" step="0.01" placeholder="Shuma e paguar (€)">
+<button onclick="sellPackage()">REGJISTRO SHITJEN</button>
+<p id="saleMessage" class="small"></p>
+</div>
+</div>
+
+<div id="deductSection" class="section">
+<div class="card">
+<h2>Zbritje manuale e minutave</h2>
+<input id="deductRFID" placeholder="Lexo kartelën RFID">
+<button onclick="findDeductClient()">KËRKO KLIENTIN</button>
+<div id="deductClient" class="result"></div>
+<input id="deductMinutes" type="number" placeholder="Minutat për zbritje">
+<select id="deductDevice"><option value="">Zgjedh pajisjen</option></select>
+<button onclick="deductMinutesNow()">ZBRIT MINUTAT</button>
+<p id="deductMessage" class="small"></p>
+</div>
+</div>
+
+<div id="devicesSection" class="section">
+<div class="card">
+<h2>Regjistro pajisje</h2>
+<input id="deviceNumber" placeholder="Numri i pajisjes">
+<input id="deviceName" placeholder="Emri i pajisjes">
+<button onclick="addDevice()">RUAJ PAJISJEN</button>
+<p id="deviceMessage" class="small"></p>
+</div>
+<div class="card">
+<h2>Pajisjet</h2>
+<div id="devices"></div>
+</div>
+</div>
+
+<div id="historySection" class="section">
+<div class="card">
+<h2>Historiku i përdorimit</h2>
+<button onclick="loadHistory()">RIFRESKO HISTORIKUN</button>
+<div id="history"></div>
+</div>
+</div>
+
+<div class="card">
+<button onclick="logout()">DIL NGA LLOGARIA</button>
+</div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://tyyqwjksrazwpqptwesf.supabase.co";
+const SUPABASE_KEY="sb_publishable_RZyDy_htOYA0RI8gF_iG9w_beaRYFvF";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+
+let selectedSaleClient=null;
+let selectedDeductClient=null;
+let packageList=[];
+let deviceList=[];
+
+function el(id){return document.getElementById(id)}
+function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function show(id){
+ document.querySelectorAll(".section").forEach(x=>x.style.display="none");
+ el(id).style.display="block";
+ if(id==="clientsSection")loadClients();
+ if(id==="packagesSection")loadPackages();
+ if(id==="devicesSection")loadDevices();
+ if(id==="saleSection"){loadPackages();loadDevices();}
+ if(id==="deductSection")loadDevices();
+}
+
+async function login(){
+ const {error}=await db.auth.signInWithPassword({
+  email:el("email").value,
+  password:el("password").value
+ });
+ if(error){el("message").innerText=error.message;return}
+ showApp();
+}
+
+async function showApp(){
+ el("login").style.display="none";
+ el("app").style.display="block";
+ show("home");
+ loadClients();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.reload();
+}
+
+async function addClient(){
+ const full_name=el("name").value.trim();
+ const phone=el("phone").value.trim();
+ const rfid_code=el("rfid").value.trim();
+ if(!full_name||!rfid_code){alert("Plotëso emrin dhe RFID.");return}
+ const {error}=await db.from("clients").insert({full_name,phone,rfid_code,active:true});
+ el("clientMessage").innerText=error?error.message:"Klienti u regjistrua.";
+ if(!error){
+  el("name").value="";el("phone").value="";el("rfid").value="";
+  loadClients();
+ }
+}
+
+async function loadClients(){
+ const {data,error}=await db.from("clients").select("full_name,phone,rfid_code,active").order("created_at",{ascending:false});
+ if(error){el("clients").innerText=error.message;return}
+ el("clients").innerHTML=data.map(c=>`<div class="result">👤 ${safe(c.full_name)}<br><span class="small">${safe(c.phone)} · RFID: ${safe(c.rfid_code)} · ${c.active?"Aktiv":"Joaktiv"}</span></div>`).join("")||"Nuk ka klientë.";
+}
+
+async function findClient(code){
+ const {data,error}=await db.from("clients").select("*").eq("rfid_code",code).maybeSingle();
+ if(error)throw error;
+ return data;
+}
+
+async function addPackage(){
+ const name=el("packageName").value.trim();
+ const minutes=Number(el("packageMinutes").value);
+ const price=Number(el("packagePrice").value);
+ if(!name||minutes<=0||price<0){alert("Plotëso të dhënat e paketës.");return}
+ const {error}=await db.from("packages").insert({name,minutes,price});
+ el("packageMessage").innerText=error?error.message:"Paketa u ruajt.";
+ if(!error){el("packageName").value="";el("packageMinutes").value="";el("packagePrice").value="";loadPackages();}
+}
+
+async function loadPackages(){
+ const {data,error}=await db.from("packages").select("id,name,minutes,price");
+ if(error){el("packages").innerText=error.message;return}
+ packageList=data||[];
+ el("packages").innerHTML=packageList.map(p=>`<div class="result">${safe(p.name)} · ${p.minutes} minuta · ${p.price} €</div>`).join("")||"Nuk ka paketa.";
+ el("salePackage").innerHTML='<option value="">Zgjedh paketën</option>'+packageList.map(p=>`<option value="${p.id}">${safe(p.name)} – ${p.minutes} min – ${p.price} €</option>`).join("");
+}
+
+async function findSaleClient(){
+ try{
+  selectedSaleClient=await findClient(el("saleRFID").value.trim());
+  el("saleClient").innerText=selectedSaleClient?selectedSaleClient.full_name:"Klienti nuk u gjet.";
+ }catch(e){el("saleClient").innerText=e.message}
+}
+
+async function sellPackage(){
+ if(!selectedSaleClient){alert("Kërko klientin së pari.");return}
+ const p=packageList.find(x=>String(x.id)===el("salePackage").value);
+ if(!p){alert("Zgjedh paketën.");return}
+ const amount=Number(el("saleAmount").value);
+ if(!Number.isFinite(amount)||amount<0){alert("Shëno shumën e paguar.");return}
+ const {error}=await db.from("purchases").insert({
+  client_id:selectedSaleClient.id,
+  package_id:p.id,
+  minutes_purchased:p.minutes,
+  minutes_remaining:p.minutes,
+  amount_paid:amount,
+  purchased:new Date().toISOString()
+ });
+ el("saleMessage").innerText=error?error.message:"Shitja u regjistrua me sukses.";
+ if(!error){el("saleAmount").value="";el("salePackage").value="";selectedSaleClient=null;}
+}
+
+async function loadDevices(){
+ const {data,error}=await db.from("devices").select("device_number,device_name");
+ if(error){el("devices").innerText=error.message;return}
+ deviceList=data||[];
+ el("devices").innerHTML=deviceList.map(d=>`<div class="result">Pajisja ${safe(d.device_number)} – ${safe(d.device_name)}</div>`).join("")||"Nuk ka pajisje.";
+ el("deductDevice").innerHTML='<option value="">Zgjedh pajisjen</option>'+deviceList.map(d=>`<option value="${safe(d.device_number)}">${safe(d.device_number)} – ${safe(d.device_name)}</option>`).join("");
+}
+
+async function addDevice(){
+ const device_number=el("deviceNumber").value.trim();
+ const device_name=el("deviceName").value.trim();
+ if(!device_number||!device_name){alert("Plotëso të dhënat.");return}
+ const {error}=await db.from("devices").insert({device_number,device_name});
+ el("deviceMessage").innerText=error?error.message:"Pajisja u regjistrua.";
+ if(!error){el("deviceNumber").value="";el("deviceName").value="";loadDevices();}
+}
+
+async function findDeductClient(){
+ try{
+  selectedDeductClient=await findClient(el("deductRFID").value.trim());
+  if(!selectedDeductClient){el("deductClient").innerText="Klienti nuk u gjet.";return}
+  const {data,error}=await db.from("purchases").select("id,minutes_remaining,expires").eq("client_id",selectedDeductClient.id).gt("minutes_remaining",0).order("purchased",{ascending:false});
+  if(error)throw error;
+  const total=(data||[]).reduce((s,p)=>s+Number(p.minutes_remaining||0),0);
+  el("deductClient").innerHTML=`<b>${safe(selectedDeductClient.full_name)}</b><br>Minuta të mbetura: <span class="stat">${total}</span>`;
+ }catch(e){el("deductClient").innerText=e.message}
+}
+
+async function deductMinutesNow(){
+ if(!selectedDeductClient){alert("Kërko klientin së pari.");return}
+ const mins=Number(el("deductMinutes").value);
+ const device=el("deductDevice").value;
+ if(!Number.isInteger(mins)||mins<=0||!device){alert("Shëno minutat dhe zgjedh pajisjen.");return}
+ const {data:purchases,error}=await db.from("purchases").select("id,minutes_remaining,purchased").eq("client_id",selectedDeductClient.id).gt("minutes_remaining",0).order("purchased",{ascending:true});
+ if(error){el("deductMessage").innerText=error.message;return}
+ const total=(purchases||[]).reduce((s,p)=>s+Number(p.minutes_remaining||0),0);
+ if(total<mins){el("deductMessage").innerText="Nuk ka minuta të mjaftueshme. Gjithsej: "+total;return}
+ let left=mins;
+ const changed=[];
+ for(const p of purchases){
+  if(left<=0)break;
+  const available=Number(p.minutes_remaining);
+  const take=Math.min(available,left);
+  const {error:updateError}=await db.from("purchases").update({minutes_remaining:available-take}).eq("id",p.id);
+  if(updateError){
+   for(const old of changed)await db.from("purchases").update({minutes_remaining:old.before}).eq("id",old.id);
+   el("deductMessage").innerText="Gabim gjatë zbritjes: "+updateError.message;return;
+  }
+  changed.push({id:p.id,before:available});
+  left-=take;
+ }
+ const {error:usageError}=await db.from("usage").insert({
+  client_id:selectedDeductClient.id,
+  device_number:device,
+  minutes_deduct:mins,
+  used_at:new Date().toISOString()
+ });
+ if(usageError){
+  for(const old of changed)await db.from("purchases").update({minutes_remaining:old.before}).eq("id",old.id);
+  el("deductMessage").innerText="Gabim në historik: "+usageError.message;return;
+ }
+ el("deductMessage").innerText="U zbritën "+mins+" minuta me sukses.";
+ el("deductMinutes").value="";
+ findDeductClient();
+}
+
+async function loadHistory(){
+ const {data,error}=await db.from("usage").select("client_id,device_number,minutes_deduct,used_at").order("used_at",{ascending:false}).limit(50);
+ if(error){el("history").innerText=error.message;return}
+ el("history").innerHTML=(data||[]).map(x=>`<div class="result">Pajisja ${safe(x.device_number)} · ${x.minutes_deduct} minuta<br><span class="small">${safe(x.used_at)}</span></div>`).join("")||"Nuk ka përdorime.";
+}
+
+db.auth.getSession().then(({data})=>{if(data.session)showApp()});
+</script>
+</body>
+</html>
