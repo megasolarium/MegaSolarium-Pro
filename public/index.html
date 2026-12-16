@@ -307,7 +307,7 @@ async function deductMinutesNow(){
   changed.push({id:p.id,before:available});
   left-=take;
  }
- const {error:usageError}=await db.from("usage").insert({
+ const {error:usageError}=await db.from("purchase_usage").insert({
   client_id:selectedDeductClient.id,
   device_number:device,
   minutes_deduct:mins,
