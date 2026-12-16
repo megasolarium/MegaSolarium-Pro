@@ -1,12 +1,11 @@
 export default {
-  async fetch() {
-    return new Response(
-      "<h1>MEGA SOLARIUM PRO AKTIV</h1>",
-      {
-        headers: {
-          "Content-Type": "text/html; charset=UTF-8"
-        }
-      }
-    );
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/") {
+      url.pathname = "/index.html";
+    }
+
+    return env.ASSETS.fetch(new Request(url, request));
   }
 };
