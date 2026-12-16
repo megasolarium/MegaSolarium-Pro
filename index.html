@@ -137,6 +137,25 @@ button{background:#ff6b19;color:white;border:0;font-weight:bold}
 </div>
 </div>
 
+<div id="reportsSection" class="section">
+  <div class="card">
+    <h2>Raportet ditore dhe mujore</h2>
+
+    <h3>Raporti ditor</h3>
+    <input type="date" id="dailyReportDate">
+    <button onclick="loadDailyReport()">SHIKO RAPORTIN DITOR</button>
+    <div id="dailyReport"></div>
+
+    <hr>
+
+    <h3>Raporti mujor</h3>
+    <input type="month" id="monthlyReportDate">
+    <button onclick="loadMonthlyReport()">SHIKO RAPORTIN MUJOR</button>
+    <div id="monthlyReport"></div>
+  </div>
+</div>
+
+
 <div class="card">
 <button onclick="logout()">DIL NGA LLOGARIA</button>
 </div>
