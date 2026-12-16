@@ -464,7 +464,7 @@ async function loadHistory(){
    <b>Klienti:</b> ${safe(clientMap[x.client_id]||"Pa emër")}<br>
    <b>Pajisja:</b> ${safe(x.device_number)}<br>
    <b>Minutat:</b> ${safe(x.minutes_deducted)}<br>
-   <b>Stafi:</b> ${safe(x.staff_id||"Nuk është caktuar")}<br>
+   <b>Punëtori:</b> ${safe(x.staff_name||"Nuk është caktuar")}<br>
    <span class="small">${safe(date)}</span>
   </div>`;
  }).join("");
