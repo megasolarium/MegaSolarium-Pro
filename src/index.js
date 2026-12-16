@@ -1,11 +1,19 @@
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    url.pathname = "/index.html";
 
-    if (url.pathname === "/") {
-      url.pathname = "/index.html";
-    }
+    const response = await env.ASSETS.fetch(new Request(url, request));
+    const content = await response.clone().text();
 
-    return env.ASSETS.fetch(new Request(url, request));
+    return new Response(
+      "STATUS: " + response.status +
+      "\nTYPE: " + response.headers.get("content-type") +
+      "\nLENGTH: " + content.length +
+      "\nCONTENT:\n" + content.slice(0, 500),
+      {
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
+      }
+    );
   }
 };
