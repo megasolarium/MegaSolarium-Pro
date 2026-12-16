@@ -277,7 +277,7 @@ async function findDeductClient(){
  try{
   selectedDeductClient=await findClient(el("deductRFID").value.trim());
   if(!selectedDeductClient){el("deductClient").innerText="Klienti nuk u gjet.";return}
-  const {data,error}=await db.from("purchases").select("id,minutes_remaining,expires").eq("client_id",selectedDeductClient.id).gt("minutes_remaining",0).order("purchased",{ascending:false});
+  const {data,error}=await db.from("purchases").select("id,minutes_remaining,expires_at").eq("client_id",selectedDeductClient.id).gt("minutes_remaining",0).order("purchased_at",{ascending:false});
   if(error)throw error;
   const total=(data||[]).reduce((s,p)=>s+Number(p.minutes_remaining||0),0);
   el("deductClient").innerHTML=`<b>${safe(selectedDeductClient.full_name)}</b><br>Minuta të mbetura: <span class="stat">${total}</span>`;
