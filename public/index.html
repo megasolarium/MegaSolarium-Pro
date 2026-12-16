@@ -176,12 +176,26 @@ async function login(){
  showApp();
 }
 
+
 async function showApp(){
  el("login").style.display="none";
  el("app").style.display="block";
+
+ const staffName=prompt("Shkruaj emrin tënd si punëtor:");
+
+ if(!staffName || !staffName.trim()){
+  alert("Duhet të shkruash emrin e punëtorit.");
+  await db.auth.signOut();
+  location.reload();
+  return;
+ }
+
+ localStorage.setItem("megaStaffName",staffName.trim());
+
  show("home");
  loadClients();
 }
+
 
 async function logout(){
  await db.auth.signOut();
