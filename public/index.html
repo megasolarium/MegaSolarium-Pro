@@ -289,7 +289,7 @@ async function deductMinutesNow(){
  const mins=Number(el("deductMinutes").value);
  const device=el("deductDevice").value;
  if(!Number.isInteger(mins)||mins<=0||!device){alert("Shëno minutat dhe zgjedh pajisjen.");return}
- const {data:purchases,error}=await db.from("purchases").select("id,minutes_remaining,purchased").eq("client_id",selectedDeductClient.id).gt("minutes_remaining",0).order("purchased",{ascending:true});
+ const {data:purchases,error}=await db.from("purchases").select("id,minutes_remaining,purchased_at").eq("client_id",selectedDeductClient.id).gt("minutes_remaining",0).order("purchased_at",{ascending:true});
  if(error){el("deductMessage").innerText=error.message;return}
  const total=(purchases||[]).reduce((s,p)=>s+Number(p.minutes_remaining||0),0);
  if(total<mins){el("deductMessage").innerText="Nuk ka minuta të mjaftueshme. Gjithsej: "+total;return}
