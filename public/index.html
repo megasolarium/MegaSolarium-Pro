@@ -250,7 +250,7 @@ async function sellPackage(){
   minutes_purchased:p.minutes,
   minutes_remaining:p.minutes,
   amount_paid:amount,
-  purchased:new Date().toISOString()
+  purchased_at:new Date().toISOString()
  });
  el("saleMessage").innerText=error?error.message:"Shitja u regjistrua me sukses.";
  if(!error){el("saleAmount").value="";el("salePackage").value="";selectedSaleClient=null;}
