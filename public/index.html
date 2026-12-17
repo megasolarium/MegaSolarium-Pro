@@ -290,13 +290,75 @@ async function addPackage(){
  if(!error){el("packageName").value="";el("packageMinutes").value="";el("packagePrice").value="";loadPackages();}
 }
 
-async function loadPackages(){
- const {data,error}=await db.from("packages").select("id,name,minutes,price");
- if(error){el("packages").innerText=error.message;return}
- packageList=data||[];
- el("packages").innerHTML=packageList.map(p=>`<div class="result">${safe(p.name)} · ${p.minutes} minuta · ${p.price} €</div>`).join("")||"Nuk ka paketa.";
- el("salePackage").innerHTML='<option value="">Zgjedh paketën</option>'+packageList.map(p=>`<option value="${p.id}">${safe(p.name)} – ${p.minutes} min – ${p.price} €</option>`).join("");
+async function editPackage(id){
+
+ const p=packageList.find(x=>String(x.id)===String(id));
+ if(!p)return;
+
+ const name=prompt("Emri i ri i paketës:",p.name);
+ if(name===null)return;
+
+ const minutes=prompt("Minutat e reja:",p.minutes);
+ if(minutes===null)return;
+
+ const price=prompt("Çmimi i ri në euro:",p.price);
+ if(price===null)return;
+
+ const newName=name.trim();
+ const newMinutes=Number(minutes);
+ const newPrice=Number(price);
+
+ if(!newName||!Number.isInteger(newMinutes)||newMinutes<=0||!Number.isFinite(newPrice)||newPrice<0){
+  alert("Të dhënat nuk janë të sakta.");
+  return;
+ }
+
+ const {error}=await db.from("packages")
+  .update({
+   name:newName,
+   minutes:newMinutes,
+   price:newPrice
+  })
+  .eq("id",id);
+
+ if(error){
+  alert("Gabim: "+error.message);
+  return;
+ }
+
+ alert("Paketa u ndryshua me sukses.");
+ await loadPackages();
 }
+
+
+
+async function loadPackages(){
+ const {data,error}=await db.from("packages")
+  .select("id,name,minutes,price,active")
+  .eq("active",true);
+
+ if(error){
+  el("packages").innerText=error.message;
+  return;
+ }
+
+ packageList=data||[];
+
+ el("packages").innerHTML=packageList.map(p=>`
+  <div class="result">
+   <b>${safe(p.name)}</b> · ${p.minutes} minuta · ${p.price} €
+   <br>
+   <button onclick="editPackage('${p.id}')">EDITO</button>
+  </div>
+ `).join("")||"Nuk ka paketa.";
+
+ el("salePackage").innerHTML=
+  '<option value="">Zgjedh paketën</option>'+
+  packageList.map(p=>
+   `<option value="${p.id}">${safe(p.name)} – ${p.minutes} min – ${p.price} €</option>`
+  ).join("");
+}
+
 
 async function findSaleClient(){
  try{
@@ -654,6 +716,51 @@ async function addCream(){
  loadCreams();
 }
 
+async function editCream(id){
+
+ const {data:cream,error:loadError}=await db
+  .from("cream_products")
+  .select("id,name,price")
+  .eq("id",id)
+  .single();
+
+ if(loadError){
+  alert("Gabim: "+loadError.message);
+  return;
+ }
+
+ const name=prompt("Emri i ri i kremit:",cream.name);
+ if(name===null)return;
+
+ const price=prompt("Çmimi i ri në euro:",cream.price);
+ if(price===null)return;
+
+ const newName=name.trim();
+ const newPrice=Number(price);
+
+ if(!newName||!Number.isFinite(newPrice)||newPrice<=0){
+  alert("Të dhënat nuk janë të sakta.");
+  return;
+ }
+
+ const {error}=await db.from("cream_products")
+  .update({
+   name:newName,
+   price:newPrice
+  })
+  .eq("id",id);
+
+ if(error){
+  alert("Gabim: "+error.message);
+  return;
+ }
+
+ alert("Kremi u ndryshua me sukses.");
+ await loadCreams();
+}
+
+
+
 async function loadCreams(){
 
  const {data,error}=await db
@@ -671,14 +778,18 @@ async function loadCreams(){
   <div class="result">
    <b>${safe(c.name)}</b><br>
    Çmimi: ${Number(c.price).toFixed(2)} €
+   <br>
+   <button onclick="editCream('${c.id}')">EDITO</button>
   </div>
  `).join("")||"Nuk ka kremra të regjistruar.";
+
  el("creamSaleSelect").innerHTML=
   '<option value="">Zgjedh kremin</option>'+
   (data||[]).map(c=>
    `<option value="${c.id}">${safe(c.name)} – ${Number(c.price).toFixed(2)} €</option>`
   ).join("");
 }
+
 
 async function sellCream(){
 
