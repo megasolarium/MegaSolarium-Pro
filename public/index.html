@@ -65,6 +65,7 @@ button{background:#ff6b19;color:white;border:0;font-weight:bold}
 <button onclick="show('devicesSection')">Pajisjet</button>
 <button onclick="show('historySection')">Historiku</button>
 <button onclick="show('reportsSection')">Raportet</button>
+<button onclick="show('creamsSection')">Kremat</button>
 </div>
 </div>
 
@@ -153,6 +154,39 @@ button{background:#ff6b19;color:white;border:0;font-weight:bold}
 <div id="history"></div>
 </div>
 </div>
+<div id="creamsSection" class="section">
+
+<div class="card">
+<h2>Regjistro krem të ri</h2>
+
+<input id="creamName" placeholder="Emri i kremit">
+
+<input id="creamPrice" type="number" step="0.01" placeholder="Çmimi në euro">
+
+<button onclick="addCream()">RUAJ KREMIN</button>
+
+<p id="creamMessage" class="small"></p>
+</div>
+
+<div class="card">
+<h2>Lista e kremave</h2>
+<div id="creamList"></div>
+</div>
+<div class="card">
+<h2>Shitja e kremave</h2>
+
+<select id="creamSaleSelect">
+<option value="">Zgjedh kremin</option>
+</select>
+
+<input id="creamQuantity" type="number" min="1" value="1" placeholder="Sasia">
+
+<button onclick="sellCream()">REGJISTRO SHITJEN</button>
+
+<p id="creamSaleMessage" class="small"></p>
+</div>
+
+</div>
 
 <div class="card">
 <button onclick="logout()">DIL NGA LLOGARIA</button>
@@ -183,6 +217,7 @@ function show(id){
  if(id==="devicesSection")loadDevices();
  if(id==="saleSection"){loadPackages();loadDevices();}
  if(id==="deductSection")loadDevices();
+if(id==="creamsSection")loadCreams();
 }
 
 async function login(){
@@ -489,6 +524,7 @@ async function loadHistory(){
 }
 
 
+
 async function loadReports(){
 
  const from=el("reportFrom").value;
@@ -513,7 +549,8 @@ async function loadReports(){
 
  el("reportResults").innerText="Duke përgatitur raportin...";
 
- const [sales,usage]=await Promise.all([
+ const [sales,usage,creams]=await Promise.all([
+
   db.from("purchases")
    .select("amount_paid,minutes_purchased,purchased_at")
    .gte("purchased_at",startISO)
@@ -522,7 +559,12 @@ async function loadReports(){
   db.from("usage_sessions")
    .select("minutes_deducted,used_at")
    .gte("used_at",startISO)
-   .lt("used_at",endISO)
+   .lt("used_at",endISO),
+
+  db.from("cream_sales")
+   .select("quantity,total_price,sold_at")
+   .gte("sold_at",startISO)
+   .lt("sold_at",endISO)
  ]);
 
  if(sales.error){
@@ -535,8 +577,21 @@ async function loadReports(){
   return;
  }
 
+ if(creams.error){
+  el("reportResults").innerText="Gabim në shitjet e kremave: "+creams.error.message;
+  return;
+ }
+
  const totalSales=(sales.data||[]).reduce(
   (sum,x)=>sum+Number(x.amount_paid||0),0
+ );
+
+ const totalCreams=(creams.data||[]).reduce(
+  (sum,x)=>sum+Number(x.total_price||0),0
+ );
+
+ const creamQuantity=(creams.data||[]).reduce(
+  (sum,x)=>sum+Number(x.quantity||0),0
  );
 
  const totalSold=(sales.data||[]).reduce(
@@ -550,12 +605,128 @@ async function loadReports(){
  el("reportResults").innerHTML=`
   <div class="result">
    <h3>Raporti për periudhën</h3>
-   <p>Shitje gjithsej: <b>${(sales.data||[]).length}</b></p>
-   <p>Të hyra: <span class="stat">${totalSales.toFixed(2)} €</span></p>
+
+   <p>Shitje solariumi: <b>${(sales.data||[]).length}</b></p>
+   <p>Të hyra nga solariumi:
+    <span class="stat">${totalSales.toFixed(2)} €</span>
+   </p>
+
+   <hr>
+
+   <p>Shitje kremash: <b>${(creams.data||[]).length}</b></p>
+   <p>Sasi kremash të shitura: <b>${creamQuantity}</b></p>
+   <p>Të hyra nga kremat:
+    <span class="stat">${totalCreams.toFixed(2)} €</span>
+   </p>
+
+   <hr>
+
    <p>Minuta të shitura: <b>${totalSold}</b></p>
    <p>Minuta të shfrytëzuara: <b>${totalUsed}</b></p>
   </div>
  `;
+}
+
+async function addCream(){
+
+ const name=el("creamName").value.trim();
+ const price=Number(el("creamPrice").value);
+
+ if(!name||!Number.isFinite(price)||price<=0){
+  alert("Shkruaj emrin dhe çmimin e saktë të kremit.");
+  return;
+ }
+
+ const {error}=await db.from("cream_products").insert({
+  name:name,
+  price:price
+ });
+
+ if(error){
+  el("creamMessage").innerText="Gabim: "+error.message;
+  return;
+ }
+
+ el("creamMessage").innerText="Kremi u regjistrua me sukses.";
+ el("creamName").value="";
+ el("creamPrice").value="";
+
+ loadCreams();
+}
+
+async function loadCreams(){
+
+ const {data,error}=await db
+  .from("cream_products")
+  .select("id,name,price,active")
+  .eq("active",true)
+  .order("name");
+
+ if(error){
+  el("creamList").innerText=error.message;
+  return;
+ }
+
+ el("creamList").innerHTML=(data||[]).map(c=>`
+  <div class="result">
+   <b>${safe(c.name)}</b><br>
+   Çmimi: ${Number(c.price).toFixed(2)} €
+  </div>
+ `).join("")||"Nuk ka kremra të regjistruar.";
+}
+el("creamSaleSelect").innerHTML=
+ '<option value="">Zgjedh kremin</option>'+
+ (data||[]).map(c=>
+  `<option value="${c.id}">${safe(c.name)} – ${Number(c.price).toFixed(2)} €</option>`
+ ).join("");
+async function sellCream(){
+
+ const creamId=el("creamSaleSelect").value;
+ const quantity=Number(el("creamQuantity").value);
+
+ if(!creamId){
+  alert("Zgjedh kremin.");
+  return;
+ }
+
+ if(!Number.isInteger(quantity)||quantity<=0){
+  alert("Shëno sasinë e saktë.");
+  return;
+ }
+
+ const {data:cream,error:creamError}=await db
+  .from("cream_products")
+  .select("id,name,price")
+  .eq("id",creamId)
+  .single();
+
+ if(creamError){
+  el("creamSaleMessage").innerText=creamError.message;
+  return;
+ }
+
+ const total=Number(cream.price)*quantity;
+
+ const {error}=await db.from("cream_sales").insert({
+  cream_id:cream.id,
+  cream_name:cream.name,
+  quantity:quantity,
+  unit_price:cream.price,
+  total_price:total,
+  staff_name:localStorage.getItem("megaStaffName"),
+  sold_at:new Date().toISOString()
+ });
+
+ if(error){
+  el("creamSaleMessage").innerText="Gabim: "+error.message;
+  return;
+ }
+
+ el("creamSaleMessage").innerText=
+  "Shitja u regjistrua: "+quantity+" x "+cream.name+
+  " = "+total.toFixed(2)+" €";
+
+ el("creamQuantity").value=1;
 }
 db.auth.getSession().then(({data})=>{if(data.session)showApp()});
 </script>
