@@ -673,12 +673,13 @@ async function loadCreams(){
    Çmimi: ${Number(c.price).toFixed(2)} €
   </div>
  `).join("")||"Nuk ka kremra të regjistruar.";
+ el("creamSaleSelect").innerHTML=
+  '<option value="">Zgjedh kremin</option>'+
+  (data||[]).map(c=>
+   `<option value="${c.id}">${safe(c.name)} – ${Number(c.price).toFixed(2)} €</option>`
+  ).join("");
 }
-el("creamSaleSelect").innerHTML=
- '<option value="">Zgjedh kremin</option>'+
- (data||[]).map(c=>
-  `<option value="${c.id}">${safe(c.name)} – ${Number(c.price).toFixed(2)} €</option>`
- ).join("");
+
 async function sellCream(){
 
  const creamId=el("creamSaleSelect").value;
