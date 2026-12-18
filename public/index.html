@@ -15,13 +15,65 @@ h2{font-size:18px;color:#ff8a45}
 input,select,button{width:100%;padding:13px;margin:6px 0;border-radius:7px;font-size:16px}
 input,select{background:#303030;color:white;border:1px solid #555}
 button{background:#ff6b19;color:white;border:0;font-weight:bold}
-.nav{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.menu-toggle{background:#333;color:#fff;font-size:16px;margin-top:8px}
+.nav{display:none;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.nav.open{display:grid}
 .nav button{background:#333;font-size:14px}
 .section{display:none}
 .small{color:#aaa;font-size:13px}
 .result{background:#303030;padding:12px;border-radius:8px;margin-top:8px}
 .stat{font-size:25px;color:#ff8a45;font-weight:bold}
 #app{display:none}
+.home-hero{
+ position:relative;
+ overflow:hidden;
+ background:#fff;
+ color:#222;
+ text-align:center;
+ padding:22px 16px;
+ border-radius:14px;
+ min-height:230px;
+}
+.home-hero:before{
+ content:"";
+ position:absolute;
+ inset:0;
+ background-image:url('/megasun-logo.svg');
+ background-repeat:no-repeat;
+ background-position:center;
+ background-size:88% auto;
+ opacity:.075;
+ pointer-events:none;
+}
+.home-hero>*{position:relative}
+.home-logo{
+ width:100%;
+ max-width:390px;
+ height:auto;
+ display:block;
+ margin:0 auto 12px;
+}
+.home-search{max-width:620px;margin:18px auto 8px}
+.home-search input{
+ background:#fff;
+ color:#222;
+ border:2px solid #e5b91d;
+ font-size:18px;
+ padding:16px;
+}
+.home-search button{background:#eabf16;color:#222}
+.home-client{
+ background:#303030;
+ padding:14px;
+ border-radius:10px;
+ margin-top:10px;
+ text-align:left;
+}
+.home-client button{margin-top:8px}
+@media(max-width:520px){
+ .home-hero{padding:16px 10px}
+ .home-logo{max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -56,7 +108,8 @@ button{background:#ff6b19;color:white;border:0;font-weight:bold}
 <div class="card">
 <h2>Paneli kryesor</h2>
 <p>Mirë se erdhe në Mega Solarium Pro.</p>
-<div class="nav">
+<button class="menu-toggle" onclick="toggleMenu()">☰ MENU – TË GJITHA FUNKSIONET</button>
+<div class="nav" id="mainNav">
 <button onclick="show('home')">Kryesore</button>
 <button onclick="show('clientsSection')">Klientët</button>
 <button onclick="show('packagesSection')">Paketat</button>
@@ -70,10 +123,23 @@ button{background:#ff6b19;color:white;border:0;font-weight:bold}
 </div>
 
 <div id="home" class="section">
-<div class="card">
-<h2>MEGA SOLARIUM PRO</h2>
+<div class="card home-hero">
+<img class="home-logo" src="/megasun-logo.svg" alt="MEGA SUN SOLARIUM">
+
 <p>Menaxhimi i klientëve, kartelave RFID dhe minutave.</p>
-<button onclick="loadClients()">RIFRESKO KLIENTËT</button>
+
+<div class="home-search">
+<input id="homeSearch" type="search"
+placeholder="Afro kartelën RFID ose kërko emrin e klientit..."
+autocomplete="off"
+onkeydown="if(event.key==='Enter'){event.preventDefault();searchHomeClient();}">
+
+<button onclick="searchHomeClient()">KËRKO KLIENTIN</button>
+
+<p class="small">Leximi i kartelës USB bëhet automatikisht kur lexuesi dërgon kodin dhe Enter.</p>
+</div>
+
+<div id="homeSearchResults" aria-live="polite"></div>
 </div>
 </div>
 
@@ -208,10 +274,16 @@ let deviceList=[];
 
 function el(id){return document.getElementById(id)}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toggleMenu(){
+ const nav=el("mainNav");
+ if(nav)nav.classList.toggle("open");
+}
 
 function show(id){
  document.querySelectorAll(".section").forEach(x=>x.style.display="none");
  el(id).style.display="block";
+ const nav=el("mainNav");
+ if(nav)nav.classList.remove("open");
  if(id==="clientsSection")loadClients();
  if(id==="packagesSection")loadPackages();
  if(id==="devicesSection")loadDevices();
@@ -275,6 +347,112 @@ async function loadClients(){
 }
 
 async function findClient(code){
+  function homeSafe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[c]));
+}
+
+async function searchHomeClient(){
+ const field=el("homeSearch");
+ const results=el("homeSearchResults");
+ const term=field.value.trim();
+
+ if(!term){
+  results.innerHTML='<p class="small">Shkruaj emrin ose afro kartelën RFID.</p>';
+  field.focus();
+  return;
+ }
+
+ results.innerHTML="<p>Duke kërkuar...</p>";
+
+ try{
+  let matches=[];
+
+  const byCard=await db.from("clients")
+   .select("id,full_name,phone,rfid_code,active")
+   .eq("rfid_code",term)
+   .limit(2);
+
+  if(byCard.error)throw byCard.error;
+  matches=byCard.data||[];
+
+  if(matches.length===0){
+   const [byName,byPhone]=await Promise.all([
+    db.from("clients").select("id,full_name,phone,rfid_code,active")
+     .ilike("full_name","%"+term+"%").limit(8),
+    db.from("clients").select("id,full_name,phone,rfid_code,active")
+     .ilike("phone","%"+term+"%").limit(8)
+   ]);
+
+   if(byName.error)throw byName.error;
+   if(byPhone.error)throw byPhone.error;
+
+   const all=[...(byName.data||[]),...(byPhone.data||[])];
+   matches=all.filter((x,i)=>all.findIndex(y=>String(y.id)===String(x.id))===i);
+  }
+
+  if(!matches.length){
+   results.innerHTML='<div class="home-client">Klienti nuk u gjet.</div>';
+   field.select();
+   return;
+  }
+
+  results.innerHTML=matches.map(x=>
+   '<div class="home-client"><b>'+homeSafe(x.full_name)+'</b><br>'+
+   '<span class="small">Tel: '+homeSafe(x.phone||"—")+
+   ' · RFID: '+homeSafe(x.rfid_code||"—")+
+   ' · '+(x.active?"Aktiv":"Joaktiv")+'</span>'+
+   '<button onclick="showHomeClient(\''+homeSafe(x.id)+'\')">SHIKO MINUTAT</button></div>'
+  ).join("");
+
+  if(matches.length===1){
+   await showHomeClient(String(matches[0].id));
+  }
+
+ }catch(e){
+  results.innerHTML='<div class="home-client">Gabim: '+homeSafe(e.message)+'</div>';
+ }
+
+ field.focus();
+}
+
+async function showHomeClient(clientId){
+ const results=el("homeSearchResults");
+
+ try{
+  const {data:client,error:clientError}=await db.from("clients")
+   .select("id,full_name,phone,rfid_code,active")
+   .eq("id",clientId).single();
+
+  if(clientError)throw clientError;
+
+  const {data:purchases,error}=await db.from("purchases")
+   .select("minutes_remaining")
+   .eq("client_id",clientId)
+   .gt("minutes_remaining",0);
+
+  if(error)throw error;
+
+  const minutes=(purchases||[]).reduce(
+   (sum,p)=>sum+Number(p.minutes_remaining||0),0
+  );
+
+  results.innerHTML=
+   '<div class="home-client"><b>'+homeSafe(client.full_name)+'</b>'+
+   '<br><span class="small">RFID: '+homeSafe(client.rfid_code||"—")+'</span>'+
+   '<p>Minuta të mbetura</p>'+
+   '<strong class="stat">'+minutes+'</strong>'+
+   '<p>'+(client.active?"Klient aktiv":"Klient joaktiv")+'</p></div>';
+
+ }catch(e){
+  results.innerHTML='<div class="home-client">Nuk u lexuan minutat: '+homeSafe(e.message)+'</div>';
+ }
+}
  const {data,error}=await db.from("clients").select("*").eq("rfid_code",code).maybeSingle();
  if(error)throw error;
  return data;
