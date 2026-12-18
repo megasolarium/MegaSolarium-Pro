@@ -346,8 +346,8 @@ async function loadClients(){
  el("clients").innerHTML=data.map(c=>`<div class="result">👤 ${safe(c.full_name)}<br><span class="small">${safe(c.phone)} · RFID: ${safe(c.rfid_code)} · ${c.active?"Aktiv":"Joaktiv"}</span></div>`).join("")||"Nuk ka klientë.";
 }
 
-async function findClient(code){
-  function homeSafe(value){
+
+function homeSafe(value){
  return String(value??"").replace(/[&<>"']/g,c=>({
   "&":"&amp;",
   "<":"&lt;",
@@ -358,7 +358,6 @@ async function findClient(code){
 }
 
 async function searchHomeClient(){
-  alert("Butoni po funksionon");
  const field=el("homeSearch");
  const results=el("homeSearchResults");
  const term=field.value.trim();
@@ -454,10 +453,17 @@ async function showHomeClient(clientId){
   results.innerHTML='<div class="home-client">Nuk u lexuan minutat: '+homeSafe(e.message)+'</div>';
  }
 }
- const {data,error}=await db.from("clients").select("*").eq("rfid_code",code).maybeSingle();
+
+async function findClient(code){
+ const {data,error}=await db.from("clients")
+  .select("*")
+  .eq("rfid_code",code)
+  .maybeSingle();
+
  if(error)throw error;
  return data;
 }
+
 
 async function addPackage(){
  const name=el("packageName").value.trim();
