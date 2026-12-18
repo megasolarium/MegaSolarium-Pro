@@ -298,6 +298,10 @@ function show(id){
  el(id).style.display="block";
  const nav=el("mainNav");
  if(nav)nav.classList.remove("open");
+if(id==="home"){
+ const homeField=el("homeSearch");
+ if(homeField)homeField.focus();
+}
  if(id==="clientsSection")loadClients();
  if(id==="packagesSection")loadPackages();
  if(id==="devicesSection")loadDevices();
